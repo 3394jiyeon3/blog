@@ -1,0 +1,46 @@
+# 웹 글쓰기 화면(Pages CMS) 설정
+# 사진은 src/assets/photos 에 올라가고, 글은 src/content/posts 에 저장돼요.
+media:
+  input: src/assets/photos
+  output: ../../assets/photos
+content:
+  - name: posts
+    label: 글
+    type: collection
+    path: src/content/posts
+    # 새 글 파일 이름은 작성 시각으로 자동 생성 (제목이 없어도 됨)
+    filename: '{year}{month}{day}-{hour}{minute}{second}.md'
+    view:
+      fields: [title, date, tags]
+      sort: [date, title]
+      search: [title, tags]
+      default:
+        sort: date
+        order: desc
+    fields:
+      - name: title
+        label: 제목
+        type: string
+        description: 비워둬도 돼요.
+      - name: date
+        label: 날짜
+        type: date
+        required: true
+        options:
+          time: true
+          format: "yyyy-MM-dd'T'HH:mm"
+      - name: photos
+        label: 사진
+        type: image
+        description: 여러 장 올릴 수 있어요. 올린 순서대로 보여요.
+        options:
+          multiple: true
+          extensions: [jpg, jpeg, png, webp, gif]
+      - name: tags
+        label: 태그
+        type: string
+        list: true
+        description: 메뉴와 연결된 태그는 share, travel, photo, text, work 예요.
+      - name: body
+        label: 본문
+        type: rich-text

@@ -1,0 +1,37 @@
+---
+// 태그별 글: "/tagged/travel/" 와 "/tagged/travel/page/2/" …
+// 홈과 같은 형태로, 해당 태그가 달린 글만 보여준다.
+import Base from '../../../layouts/Base.astro';
+import Feed from '../../../components/Feed.astro';
+import { getPosts, toPages, type Post } from '../../../lib/posts';
+import { SITE, tagSlug } from '../../../site';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  const byTag = new Map<string, Post[]>();
+  // 메뉴에 연결된 태그는 글이 없어도 페이지를 만든다
+  for (const item of SITE.menu) {
+    if (item.tag) byTag.set(tagSlug(item.tag), []);
+  }
+  for (const post of posts) {
+    for (const slug of new Set(post.data.tags.map(tagSlug))) {
+      if (!slug) continue;
+      if (!byTag.has(slug)) byTag.set(slug, []);
+      byTag.get(slug)!.push(post);
+    }
+  }
+  return [...byTag.entries()].flatMap(([slug, tagged]) =>
+    toPages(tagged).map((page) => ({
+      params: { tag: slug, page: page.param },
+      props: { posts: page.posts, current: page.current, total: page.total },
+    })),
+  );
+}
+
+const { tag } = Astro.params;
+const { posts, current, total } = Astro.props;
+---
+
+<Base title={`#${tag}`}>
+  <Feed posts={posts} current={current} total={total} basePath={`/tagged/${tag}/`} />
+</Base>

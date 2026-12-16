@@ -1,0 +1,58 @@
+---
+import { Image, getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  photos: ImageMetadata[];
+  group: string;
+  title?: string;
+}
+const { photos, group, title } = Astro.props;
+
+// 홀수 장이면 첫 장을 크게, 나머지는 2열. 짝수 장이면 전부 2열.
+const hasLead = photos.length % 2 === 1;
+const lead = hasLead ? photos[0] : null;
+const rest = hasLead ? photos.slice(1) : photos;
+const restOffset = hasLead ? 1 : 0;
+
+// 크게 보기용 이미지
+const fulls = await Promise.all(
+  photos.map((p) => getImage({ src: p, width: Math.min(p.width, 2000) })),
+);
+
+const widthsFor = (p: ImageMetadata, sizes: number[]) => [
+  ...new Set(sizes.map((w) => Math.min(w, p.width))),
+];
+const altFor = (i: number) => (title ? `${title} 사진 ${i + 1}` : `사진 ${i + 1}`);
+---
+
+<div class="photos">
+  {
+    lead && (
+      <a class="photo" href={fulls[0].src} data-lightbox={group}>
+        <Image
+          src={lead}
+          widths={widthsFor(lead, [640, 960, 1280])}
+          sizes="(max-width: 640px) 100vw, 592px"
+          alt={altFor(0)}
+        />
+      </a>
+    )
+  }
+  {
+    rest.length > 0 && (
+      <div class="photo-grid">
+        {rest.map((p, i) => (
+          <a class="photo" href={fulls[i + restOffset].src} data-lightbox={group}>
+            <Image
+              src={p}
+              widths={widthsFor(p, [320, 640])}
+              sizes="(max-width: 640px) 50vw, 290px"
+              alt={altFor(i + restOffset)}
+            />
+          </a>
+        ))}
+      </div>
+    )
+  }
+</div>

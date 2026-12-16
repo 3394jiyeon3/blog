@@ -1,0 +1,42 @@
+---
+import Base from '../layouts/Base.astro';
+import { getPosts } from '../lib/posts';
+import { url } from '../site';
+
+const ids = (await getPosts()).map((post) => post.id);
+const home = url('/');
+---
+
+<Base title="404" bare>
+  <!-- 예전 텀블러 주소(/post/<번호>/<긴 제목>)로 들어오면 새 주소로 보내기 -->
+  <script is:inline define:vars={{ ids, home }}>
+    var m = location.pathname.match(/\/post\/(\d+)\/.+/);
+    if (m && ids.indexOf(m[1]) !== -1) {
+      location.replace(home.replace(/\/$/, '') + '/post/' + m[1] + '/');
+    }
+  </script>
+
+  <div class="notfound">
+    <span class="notfound-code">404</span>
+    <h1 class="notfound-line"><span class="notfound-text">this place was not found ,</span><span class="caret"></span></h1>
+    <a class="notfound-home" href={home}>← back home</a>
+  </div>
+
+  <script is:inline>
+    (function () {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var el = document.querySelector('.notfound-text');
+      if (!el) return;
+      var line = el.textContent;
+      var i = 0;
+      el.textContent = '';
+      setTimeout(function () {
+        var t = setInterval(function () {
+          i++;
+          el.textContent = line.slice(0, i);
+          if (i >= line.length) clearInterval(t);
+        }, 95);
+      }, 500);
+    })();
+  </script>
+</Base>

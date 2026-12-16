@@ -1,0 +1,778 @@
+---
+import { SITE, url, tagSlug } from '../site';
+
+interface Props {
+  /** 탭 제목 앞부분. 없으면 블로그 이름만 */
+  title?: string;
+  /** true면 이름과 소제목이 타자 치듯 나타남 (홈 첫 페이지) */
+  typing?: boolean;
+  /** true면 헤더와 푸터 없이 내용만 (404) */
+  bare?: boolean;
+}
+const { title, typing = false, bare = false } = Astro.props;
+const pageTitle = title ? `${title} — ${SITE.name}` : SITE.name;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const home = url('/');
+---
+
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={SITE.description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <link rel="icon" type="image/svg+xml" href={url('/favicon.svg')} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Gowun+Batang:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class:list={{ bare }}>
+    <button class="menu-btn" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menu">
+      <!-- 닫힌 책 -->
+      <svg class="icon-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" aria-hidden="true">
+        <path d="M5.6 3.7c.8 5.5.9 10.6.3 16.1"></path>
+        <path d="M5.1 4.3c4.3-1 8.6-1.2 13.2-.5"></path>
+        <path d="M18.1 3.4c-.2 5.6 0 10.9.5 16.4"></path>
+        <path d="M5.4 19.5c4.6.7 8.9.6 13.4.1"></path>
+        <path d="M8.8 4.1c-.5 5.2-.4 10.2.2 15.4"></path>
+        <path d="M11.3 7.6c2.2-.4 4.1-.4 5.9-.2"></path>
+        <path d="M11.5 10.3c1.8-.3 3.7-.2 5.5.1"></path>
+      </svg>
+      <!-- 펼친 책 -->
+      <svg class="icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" aria-hidden="true">
+        <path d="M11.9 5.9C9.8 4.3 7 3.8 3.3 4.4"></path>
+        <path d="M12.1 5.8c2.1-1.5 4.9-2 8.6-1.4"></path>
+        <path d="M3.5 4.2c-.3 4.6-.2 9 .2 13.4"></path>
+        <path d="M20.6 4.1c.4 4.5.4 8.9.1 13.3"></path>
+        <path d="M3.4 17.5c3.4-.4 6.3.2 8.7 1.7"></path>
+        <path d="M20.9 17.4c-3.5-.4-6.4.2-8.9 1.8"></path>
+        <path d="M12 6.2c.2 4.3.2 8.7 0 13"></path>
+        <path d="M5.9 7.7c1.5-.2 2.9 0 4.1.5"></path>
+        <path d="M5.8 10.5c1.5-.1 2.9.1 4.2.5"></path>
+        <path d="M14.1 8.2c1.3-.6 2.7-.7 4.1-.6"></path>
+        <path d="M14 10.9c1.4-.5 2.8-.6 4.2-.5"></path>
+      </svg>
+    </button>
+
+    <nav id="menu" class="menu" aria-label="메뉴" hidden>
+      <ul>
+        {
+          SITE.menu.map((item) => (
+            <li>
+              <a href={item.tag ? url(`/tagged/${tagSlug(item.tag)}/`) : home}>{item.word}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class:list={['wrap', { 'wrap-bare': bare }]}>
+      {
+        !bare && (
+          <header class="site-head" data-typing={typing ? 'on' : undefined}>
+            {typing && (
+              <h1 class="site-name">
+                <span class="name-text">{SITE.name}</span>
+                <span class="caret" />
+              </h1>
+            )}
+            {!typing && (
+              <p class="site-name">
+                <a href={home}>{SITE.name}</a>
+              </p>
+            )}
+            <p class="site-sub">
+              <span class="sub-text">{SITE.tagline}</span>
+              <span class="caret" />
+            </p>
+          </header>
+        )
+      }
+
+      <!-- 홈 첫 페이지: 이름과 소제목을 타자 치듯 보여주기. 헤더 바로 뒤에서 실행해 글자가 먼저 보였다 사라지지 않게 한다. -->
+      <script is:inline>
+        (function () {
+          var head = document.querySelector('.site-head[data-typing]');
+          if (!head || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+          var nameEl = head.querySelector('.name-text');
+          var subEl = head.querySelector('.sub-text');
+          if (!nameEl || !subEl) return;
+          var name = nameEl.textContent;
+          var sub = subEl.textContent;
+          var i = 0;
+          var j = 0;
+          nameEl.textContent = '';
+          subEl.textContent = '';
+          head.classList.add('is-typing-name');
+          setTimeout(function () {
+            var t1 = setInterval(function () {
+              i++;
+              nameEl.textContent = name.slice(0, i);
+              if (i >= name.length) {
+                clearInterval(t1);
+                head.classList.remove('is-typing-name');
+                head.classList.add('is-typing-sub');
+                var t2 = setInterval(function () {
+                  j++;
+                  subEl.textContent = sub.slice(0, j);
+                  if (j >= sub.length) clearInterval(t2);
+                }, 85);
+              }
+            }, 130);
+          }, 500);
+        })();
+      </script>
+
+      <main>
+        <slot />
+      </main>
+    </div>
+
+    {
+      !bare && (
+        <footer class="site-foot">
+          <div class="site-foot-inner">
+            <span>© {SITE.name}. all rights reserved.</span>
+            <span class="fin">— fin.</span>
+          </div>
+        </footer>
+      )
+    }
+
+    <div class="lightbox" role="dialog" aria-modal="true" aria-label="사진 크게 보기" hidden>
+      <button class="lb-btn lb-close" type="button" aria-label="닫기">x</button>
+      <img class="lb-img" alt="" />
+      <div class="lb-bar">
+        <button class="lb-btn lb-prev" type="button" aria-label="이전 사진">←</button>
+        <span class="lb-count"></span>
+        <button class="lb-btn lb-next" type="button" aria-label="다음 사진">→</button>
+      </div>
+    </div>
+
+    <script>
+      const root = document.documentElement;
+
+      // 메뉴
+      const menuBtn = document.querySelector<HTMLButtonElement>('.menu-btn')!;
+      const menu = document.getElementById('menu')!;
+      function setMenu(open: boolean) {
+        menuBtn.setAttribute('aria-expanded', String(open));
+        menuBtn.setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴 열기');
+        menu.hidden = !open;
+        root.classList.toggle('no-scroll', open);
+      }
+      menuBtn.addEventListener('click', () => setMenu(menu.hidden));
+
+      // 사진 크게 보기
+      const lb = document.querySelector<HTMLElement>('.lightbox')!;
+      const lbImg = lb.querySelector<HTMLImageElement>('.lb-img')!;
+      const lbCount = lb.querySelector<HTMLElement>('.lb-count')!;
+      const lbClose = lb.querySelector<HTMLButtonElement>('.lb-close')!;
+      let items: HTMLAnchorElement[] = [];
+      let index = 0;
+      let opener: HTMLElement | null = null;
+
+      function show(i: number) {
+        index = (i + items.length) % items.length;
+        const link = items[index];
+        lbImg.src = link.href;
+        lbImg.alt = link.querySelector('img')?.alt ?? '';
+        lbCount.textContent = `${index + 1} / ${items.length}`;
+      }
+      function openLightbox(link: HTMLAnchorElement) {
+        const group = link.dataset.lightbox ?? '';
+        items = Array.from(
+          document.querySelectorAll<HTMLAnchorElement>(`a[data-lightbox="${CSS.escape(group)}"]`),
+        );
+        opener = link;
+        lb.classList.toggle('is-single', items.length < 2);
+        show(items.indexOf(link));
+        lb.hidden = false;
+        root.classList.add('no-scroll');
+        lbClose.focus();
+      }
+      function closeLightbox() {
+        lb.hidden = true;
+        lbImg.removeAttribute('src');
+        root.classList.remove('no-scroll');
+        opener?.focus();
+      }
+
+      document.addEventListener('click', (e) => {
+        const target = e.target as HTMLElement;
+        const link = target.closest<HTMLAnchorElement>('a[data-lightbox]');
+        if (!link || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+        e.preventDefault();
+        openLightbox(link);
+      });
+      lb.addEventListener('click', (e) => {
+        if (e.target === lb) closeLightbox();
+      });
+      lbClose.addEventListener('click', closeLightbox);
+      lb.querySelector('.lb-prev')!.addEventListener('click', () => show(index - 1));
+      lb.querySelector('.lb-next')!.addEventListener('click', () => show(index + 1));
+
+      document.addEventListener('keydown', (e) => {
+        if (!lb.hidden) {
+          if (e.key === 'Escape') closeLightbox();
+          else if (e.key === 'ArrowLeft') show(index - 1);
+          else if (e.key === 'ArrowRight') show(index + 1);
+        } else if (!menu.hidden && e.key === 'Escape') {
+          setMenu(false);
+        }
+      });
+
+      // 폰에서 좌우로 밀어 넘기기
+      let touchX: number | null = null;
+      lb.addEventListener('touchstart', (e) => (touchX = e.touches[0].clientX), { passive: true });
+      lb.addEventListener('touchend', (e) => {
+        if (touchX === null) return;
+        const dx = e.changedTouches[0].clientX - touchX;
+        touchX = null;
+        if (Math.abs(dx) > 40 && items.length > 1) show(index + (dx < 0 ? 1 : -1));
+      });
+    </script>
+
+    <style is:global>
+      :root {
+        --ink: #222222;
+        --text: #535353;
+        --muted: #767676;
+        --faint: #aeaeae;
+        --line: #efefef;
+        --type: 'Special Elite', 'American Typewriter', 'Courier New', monospace;
+        --serif: 'Gowun Batang', 'AppleMyungjo', 'Noto Serif KR', 'Batang', serif;
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+      html.no-scroll {
+        overflow: hidden;
+      }
+      body {
+        position: relative;
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background: #ffffff;
+        color: var(--text);
+        font-family: var(--serif);
+      }
+      a {
+        color: #626262;
+        text-decoration: none;
+      }
+      a:hover {
+        color: var(--ink);
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 5px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+
+      /* 메뉴 */
+      .menu-btn {
+        position: absolute;
+        top: 22px;
+        left: 22px;
+        z-index: 60;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--text);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .menu-btn svg {
+        width: 22px;
+        height: 22px;
+      }
+      .menu-btn .icon-open {
+        display: none;
+        width: 24px;
+        height: 24px;
+      }
+      .menu-btn[aria-expanded='true'] {
+        position: fixed;
+      }
+      .menu-btn[aria-expanded='true'] .icon-closed {
+        display: none;
+      }
+      .menu-btn[aria-expanded='true'] .icon-open {
+        display: block;
+      }
+      .menu {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        background: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .menu ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+      }
+      .menu a {
+        display: block;
+        padding: 12px 20px;
+        font-family: var(--type);
+        font-size: 22px;
+        color: var(--ink);
+        animation: fadeup 0.4s ease-out backwards;
+      }
+      .menu li:nth-child(1) a { animation-delay: 0.05s; }
+      .menu li:nth-child(2) a { animation-delay: 0.15s; }
+      .menu li:nth-child(3) a { animation-delay: 0.25s; }
+      .menu li:nth-child(4) a { animation-delay: 0.35s; }
+      .menu li:nth-child(5) a { animation-delay: 0.45s; }
+      .menu li:nth-child(6) a { animation-delay: 0.55s; }
+      @keyframes fadeup {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: none; }
+      }
+
+      /* 헤더 */
+      .wrap {
+        width: 100%;
+        max-width: 640px;
+        margin: 0 auto;
+        padding: 80px 24px 0;
+      }
+      .wrap.wrap-bare {
+        max-width: none;
+        padding: 0;
+      }
+      .site-head {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+        padding-bottom: 64px;
+        text-align: center;
+      }
+      .site-name {
+        margin: 0;
+        min-height: 1.3em;
+        font-family: var(--type);
+        font-weight: 400;
+        font-size: 28px;
+        line-height: 1.3;
+        color: var(--ink);
+      }
+      .site-name a {
+        color: inherit;
+      }
+      .site-sub {
+        margin: 0;
+        min-height: 1.4em;
+        font-family: var(--type);
+        font-size: 13px;
+        line-height: 1.4;
+        color: var(--muted);
+      }
+      .caret {
+        display: none;
+        width: 2px;
+        height: 1em;
+        margin-left: 3px;
+        vertical-align: -0.12em;
+        background: var(--ink);
+      }
+      .is-typing-name .site-name .caret {
+        display: inline-block;
+      }
+      .is-typing-sub .site-sub .caret {
+        display: inline-block;
+        background: var(--muted);
+        animation: blink 1s step-end infinite;
+      }
+      @keyframes blink {
+        50% { opacity: 0; }
+      }
+
+      /* 글 */
+      .post {
+        padding: 52px 0;
+        border-top: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .post-date {
+        align-self: flex-start;
+        font-family: var(--type);
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        color: var(--muted);
+      }
+      .post-title {
+        margin: 0;
+        font-family: var(--type);
+        font-weight: 400;
+        font-size: 17px;
+        line-height: 1.5;
+        color: var(--ink);
+      }
+      .post-title a {
+        color: inherit;
+      }
+      .post-body {
+        font-size: 15px;
+        line-height: 2;
+        overflow-wrap: break-word;
+      }
+      .post-body > * {
+        margin: 0 0 20px;
+      }
+      .post-body > *:last-child {
+        margin-bottom: 0;
+      }
+      .post-body blockquote {
+        padding: 0;
+        font-family: 'Special Elite', 'American Typewriter', 'Gowun Batang', 'AppleMyungjo', 'Noto Serif KR', serif;
+        line-height: 1.9;
+        color: var(--ink);
+      }
+      .post-body blockquote > * {
+        margin: 0 0 12px;
+      }
+      .post-body blockquote > *:last-child {
+        margin-bottom: 0;
+      }
+      .post-body em {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .post-body strong {
+        font-weight: 700;
+        color: var(--ink);
+      }
+      .post-body a {
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 5px;
+      }
+      .post-body img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+      }
+      .post-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        font-size: 10px;
+        letter-spacing: 0.04em;
+        opacity: 0.55;
+      }
+      .post-tags a {
+        color: var(--faint);
+      }
+      .empty {
+        margin: 0;
+        padding: 52px 0;
+        border-top: 1px solid var(--line);
+        text-align: center;
+        font-family: var(--type);
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      /* 사진 */
+      .photos {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .photo {
+        display: block;
+        background: #f5f5f5;
+        cursor: zoom-in;
+      }
+      .photo img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .photo-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .photo-grid .photo img {
+        aspect-ratio: 4 / 5;
+        object-fit: cover;
+      }
+
+      /* 페이지 번호, 이전/다음 글 */
+      .pager,
+      .post-nav {
+        border-top: 1px solid var(--line);
+        display: flex;
+        font-family: var(--type);
+        font-size: 12px;
+      }
+      .pager {
+        padding: 44px 0 8px;
+        justify-content: center;
+        align-items: baseline;
+        gap: 28px;
+      }
+      .pager span {
+        color: var(--ink);
+      }
+      .post-nav {
+        padding: 36px 0 8px;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      /* 푸터 */
+      .site-foot {
+        margin-top: auto;
+        padding-top: 56px;
+      }
+      .site-foot-inner {
+        border-top: 1px solid var(--line);
+        padding: 40px 24px 52px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        font-family: var(--type);
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        color: var(--faint);
+      }
+      .site-foot .fin {
+        letter-spacing: 0;
+      }
+
+      /* 사진 크게 보기 */
+      .lightbox {
+        position: fixed;
+        inset: 0;
+        z-index: 70;
+        background: #ffffff;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        font-family: var(--type);
+      }
+      .lb-img {
+        display: block;
+        width: auto;
+        height: auto;
+        max-width: calc(100vw - 180px);
+        max-height: calc(100vh - 150px);
+      }
+      .lb-btn {
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--text);
+        font-family: var(--type);
+        font-size: 16px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .lb-btn:hover {
+        color: var(--ink);
+      }
+      .lb-close {
+        position: absolute;
+        top: 22px;
+        right: 22px;
+        font-size: 15px;
+      }
+      .lb-prev,
+      .lb-next {
+        position: absolute;
+        top: calc(50% - 22px);
+      }
+      .lb-prev { left: 22px; }
+      .lb-next { right: 22px; }
+      .lb-count {
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        color: var(--muted);
+      }
+      .lightbox.is-single .lb-bar {
+        display: none;
+      }
+
+      /* 404 */
+      .notfound {
+        min-height: 100vh;
+        padding: 80px 24px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 22px;
+        text-align: center;
+        font-family: var(--type);
+      }
+      .notfound-code {
+        font-size: 11px;
+        letter-spacing: 0.2em;
+        color: var(--muted);
+      }
+      .notfound-line {
+        margin: 0;
+        min-height: 1.3em;
+        font-weight: 400;
+        font-size: 24px;
+        line-height: 1.3;
+        color: var(--ink);
+      }
+      .notfound-line .caret {
+        display: inline-block;
+        animation: blink 1s step-end infinite;
+      }
+      .notfound-home {
+        margin-top: 14px;
+        padding: 14px 8px;
+        font-size: 12px;
+      }
+
+      /* 폰 */
+      @media (max-width: 600px) {
+        .menu-btn {
+          top: 10px;
+          left: 10px;
+        }
+        .menu-btn svg {
+          width: 20px;
+          height: 20px;
+        }
+        .menu-btn .icon-open {
+          width: 22px;
+          height: 22px;
+        }
+        .menu a {
+          font-size: 19px;
+        }
+        .wrap {
+          padding: 56px 20px 0;
+        }
+        .site-head {
+          gap: 14px;
+          padding-bottom: 44px;
+        }
+        .site-name {
+          font-size: 19px;
+        }
+        .site-sub {
+          font-size: 11px;
+        }
+        .post {
+          padding: 40px 0;
+          gap: 16px;
+        }
+        .post-title {
+          font-size: 15px;
+        }
+        .post-body {
+          font-size: 13px;
+          line-height: 24px;
+        }
+        .post-body > * {
+          margin-bottom: 16px;
+        }
+        .post-body blockquote {
+          line-height: 24px;
+        }
+        .post-body em {
+          font-size: 12px;
+        }
+        .photos,
+        .photo-grid {
+          gap: 10px;
+        }
+        .empty {
+          padding: 40px 0;
+          font-size: 12px;
+        }
+        .pager {
+          padding: 36px 0 8px;
+          gap: 24px;
+          font-size: 11px;
+        }
+        .post-nav {
+          padding: 32px 0 8px;
+          font-size: 11px;
+        }
+        .site-foot {
+          padding-top: 32px;
+        }
+        .site-foot-inner {
+          padding: 32px 20px 40px;
+          gap: 11px;
+          font-size: 9px;
+          letter-spacing: 0.12em;
+        }
+        .lightbox {
+          gap: 6px;
+        }
+        .lb-img {
+          max-width: 100vw;
+          max-height: calc(100vh - 170px);
+        }
+        .lb-close {
+          top: 10px;
+          right: 10px;
+          font-size: 14px;
+        }
+        .lb-bar {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+        .lb-prev,
+        .lb-next {
+          position: static;
+          font-size: 15px;
+        }
+        .notfound-line {
+          font-size: 17px;
+        }
+      }
+    </style>
+  </body>
+</html>

@@ -1,0 +1,24 @@
+---
+import PostItem from './PostItem.astro';
+import type { Post } from '../lib/posts';
+import { url } from '../site';
+
+interface Props {
+  posts: Post[];
+  current: number;
+  total: number;
+  /** 이 목록의 1페이지 주소. 예: "/" 또는 "/tagged/travel/" */
+  basePath: string;
+}
+const { posts, current, total, basePath } = Astro.props;
+const pageUrl = (n: number) => url(n === 1 ? basePath : `${basePath}page/${n}/`);
+---
+
+{posts.map((post) => <PostItem post={post} />)}
+{posts.length === 0 && <p class="empty">nothing here yet ,</p>}
+
+<nav class="pager" aria-label="페이지">
+  {current > 1 && <a href={pageUrl(current - 1)}>← prev</a>}
+  <span>p. {current} / {total}</span>
+  {current < total && <a href={pageUrl(current + 1)}>next →</a>}
+</nav>

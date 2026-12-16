@@ -1,0 +1,20 @@
+---
+// 홈: "/" 와 "/page/2/", "/page/3/" …
+import Base from '../layouts/Base.astro';
+import Feed from '../components/Feed.astro';
+import { getPosts, toPages } from '../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return toPages(posts).map((page) => ({
+    params: { page: page.param },
+    props: { posts: page.posts, current: page.current, total: page.total },
+  }));
+}
+
+const { posts, current, total } = Astro.props;
+---
+
+<Base typing={current === 1}>
+  <Feed posts={posts} current={current} total={total} basePath="/" />
+</Base>

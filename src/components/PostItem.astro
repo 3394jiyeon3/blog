@@ -1,0 +1,48 @@
+---
+import { render } from 'astro:content';
+import Photos from './Photos.astro';
+import type { Post } from '../lib/posts';
+import { url, tagSlug, formatDate } from '../site';
+
+interface Props {
+  post: Post;
+  /** 글 상세 페이지에서 true */
+  full?: boolean;
+}
+const { post, full = false } = Astro.props;
+const { title, date, tags, photos } = post.data;
+const permalink = url(`/post/${post.id}/`);
+const hasBody = Boolean(post.body && post.body.trim());
+const { Content } = await render(post);
+---
+
+<article class="post">
+  <a class="post-date" href={permalink}>
+    <time datetime={date.toISOString().slice(0, 10)}>{formatDate(date)}</time>
+  </a>
+  {photos.length > 0 && <Photos photos={photos} group={post.id} title={title} />}
+  {title && full && <h1 class="post-title">{title}</h1>}
+  {
+    title && !full && (
+      <h2 class="post-title">
+        <a href={permalink}>{title}</a>
+      </h2>
+    )
+  }
+  {
+    hasBody && (
+      <div class="post-body">
+        <Content />
+      </div>
+    )
+  }
+  {
+    tags.length > 0 && (
+      <div class="post-tags">
+        {tags.map((tag) => (
+          <a href={url(`/tagged/${tagSlug(tag)}/`)}>#{tag}</a>
+        ))}
+      </div>
+    )
+  }
+</article>
