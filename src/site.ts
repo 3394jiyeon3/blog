@@ -3,6 +3,9 @@ export const SITE = {
   name: 'jiyeon bang',
   tagline: 'this place was a shelter ,',
   description: 'JIYEON BANG',
+  // 홈 첫 화면의 종이쪽지 소개글 (윗글, 아래 작은 글)
+  note: 'a shelter for fragments of the world as i once saw it.',
+  noteFoot: ['nikon d5300, mostly 2015–2019.', 'paused for now,'],
   // 한 페이지에 보여줄 글 수
   pageSize: 6,
   // 메뉴 단어 → 태그. tag가 null이면 홈으로 이동

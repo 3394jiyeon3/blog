@@ -94,6 +94,21 @@ const home = url('/');
               <span class="sub-text">{SITE.tagline}</span>
               <span class="caret" />
             </p>
+            {typing && (
+              <div class="note">
+                <img class="note-paper" src={url('/paper-note.webp')} alt="" />
+                <p class="note-text">{SITE.note}</p>
+                <span class="note-rule" aria-hidden="true" />
+                <p class="note-foot">
+                  {SITE.noteFoot.map((line, i) => (
+                    <>
+                      {i > 0 && <br />}
+                      {line}
+                    </>
+                  ))}
+                </p>
+              </div>
+            )}
           </header>
         )
       }
@@ -112,7 +127,7 @@ const home = url('/');
           var j = 0;
           nameEl.textContent = '';
           subEl.textContent = '';
-          head.classList.add('is-typing-name');
+          head.classList.add('typing-run', 'is-typing-name');
           setTimeout(function () {
             var t1 = setInterval(function () {
               i++;
@@ -124,7 +139,10 @@ const home = url('/');
                 var t2 = setInterval(function () {
                   j++;
                   subEl.textContent = sub.slice(0, j);
-                  if (j >= sub.length) clearInterval(t2);
+                  if (j >= sub.length) {
+                    clearInterval(t2);
+                    head.classList.add('typing-done');
+                  }
                 }, 85);
               }
             }, 130);
@@ -418,6 +436,62 @@ const home = url('/');
         50% { opacity: 0; }
       }
 
+      /* 종이쪽지 소개글 (홈 첫 화면) */
+      .note {
+        position: relative;
+        margin-top: 26px;
+        padding: 28px 36px 22px;
+        transform: rotate(-0.8deg);
+      }
+      .note-paper {
+        position: absolute;
+        left: -4.47%;
+        top: -17.16%;
+        width: 108.95%;
+        height: 134.3%;
+        max-width: none;
+        pointer-events: none;
+        user-select: none;
+      }
+      .note-text {
+        position: relative;
+        margin: 0;
+        max-width: 400px;
+        font-family: var(--type);
+        font-size: 10.5px;
+        line-height: 2;
+        letter-spacing: 0.02em;
+        color: #6b6b6b;
+        text-wrap: balance;
+      }
+      .note-rule {
+        position: relative;
+        display: block;
+        width: 26px;
+        height: 1px;
+        margin: 13px auto 10px;
+        background: #d6cfbf;
+      }
+      .note-foot {
+        position: relative;
+        margin: 0;
+        font-family: var(--type);
+        font-size: 8.5px;
+        line-height: 1.9;
+        letter-spacing: 0.08em;
+        color: #77716a;
+      }
+      /* 타이핑이 끝난 뒤에 쪽지가 나타난다 */
+      .typing-run .note {
+        opacity: 0;
+        transform: translateY(6px) rotate(-0.8deg);
+      }
+      .typing-run.typing-done .note {
+        opacity: 1;
+        transform: rotate(-0.8deg);
+        transition: opacity 0.9s ease, transform 0.9s ease;
+      }
+
       /* 글 */
       .post {
         padding: 52px 0;
@@ -521,15 +595,6 @@ const home = url('/');
         display: block;
         width: 100%;
         height: auto;
-      }
-      .photo-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px;
-      }
-      .photo-grid .photo img {
-        aspect-ratio: 4 / 5;
-        object-fit: cover;
       }
 
       /* 페이지 번호, 이전/다음 글 */
@@ -721,9 +786,23 @@ const home = url('/');
         .post-body em {
           font-size: 12px;
         }
-        .photos,
-        .photo-grid {
+        .photos {
           gap: 10px;
+        }
+        .note {
+          margin-top: 22px;
+          padding: 22px 24px 16px;
+        }
+        .note-text {
+          max-width: 300px;
+          font-size: 9px;
+        }
+        .note-rule {
+          width: 22px;
+          margin: 10px auto 8px;
+        }
+        .note-foot {
+          font-size: 7.5px;
         }
         .empty {
           padding: 40px 0;
