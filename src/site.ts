@@ -31,6 +31,15 @@ export function tagSlug(tag: string): string {
   return tag.trim().toLowerCase().replace(/\s+/g, '-');
 }
 
+/**
+ * 글 아래에 보여줄 해시태그.
+ * 메뉴와 연결된 분류 태그(share, travel, photo, text, work)는 메뉴에서만 쓰고 화면에는 보이지 않는다.
+ */
+export function visibleTags(tags: string[]): string[] {
+  const hidden = new Set(SITE.menu.filter((m) => m.tag).map((m) => tagSlug(m.tag as string)));
+  return tags.filter((tag) => !hidden.has(tagSlug(tag)));
+}
+
 /** 날짜 → "november 17, 2019" */
 export function formatDate(d: Date): string {
   return d

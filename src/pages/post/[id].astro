@@ -1,26 +1,35 @@
 ---
-// 글 상세: "/post/<글 id>/"
-import Base from '../../layouts/Base.astro';
-import PostItem from '../../components/PostItem.astro';
+// 글 상세 페이지는 없다.
+// 예전 텀블러 글 주소("/post/<글 id>/")로 들어오면 홈 목록에서 그 글이 있는 위치로 보낸다.
 import { getPosts } from '../../lib/posts';
-import { url, formatDate } from '../../site';
+import { SITE, url } from '../../site';
 
 export async function getStaticPaths() {
   const posts = await getPosts();
-  return posts.map((post, i) => ({
-    params: { id: post.id },
-    props: { post, newer: posts[i - 1] ?? null, older: posts[i + 1] ?? null },
-  }));
+  return posts.map((post, i) => {
+    const page = Math.floor(i / SITE.pageSize) + 1;
+    return {
+      params: { id: post.id },
+      props: { target: url(page === 1 ? '/' : `/page/${page}/`) + `#p${post.id}` },
+    };
+  });
 }
 
-const { post, newer, older } = Astro.props;
-const pageTitle = post.data.title ?? formatDate(post.data.date);
+const { target } = Astro.props;
 ---
 
-<Base title={pageTitle}>
-  <PostItem post={post} full />
-  <nav class="post-nav" aria-label="이전 글, 다음 글">
-    {newer ? <a href={url(`/post/${newer.id}/`)}>← {formatDate(newer.data.date)}</a> : <span />}
-    {older ? <a href={url(`/post/${older.id}/`)}>{formatDate(older.data.date)} →</a> : <span />}
-  </nav>
-</Base>
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>{SITE.name}</title>
+    <meta name="robots" content="noindex" />
+    <meta http-equiv="refresh" content={`0; url=${target}`} />
+    <script is:inline define:vars={{ target }}>
+      location.replace(target);
+    </script>
+  </head>
+  <body>
+    <a href={target}>{SITE.name}</a>
+  </body>
+</html>

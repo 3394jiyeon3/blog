@@ -19,6 +19,8 @@ const posts = defineCollection({
       date: z.preprocess(asWallTime, z.coerce.date()),
       tags: z.preprocess(emptyToList, z.array(z.string())),
       photos: z.preprocess(emptyToList, z.array(image())),
+      // 영상 주소 (선택). "/media/파일.mp4" 또는 "https://…"
+      video: z.preprocess(emptyToUndefined, z.string().optional()),
     }),
 });
 

@@ -2,33 +2,25 @@
 import { render } from 'astro:content';
 import Photos from './Photos.astro';
 import type { Post } from '../lib/posts';
-import { url, tagSlug, formatDate } from '../site';
+import { url, tagSlug, formatDate, visibleTags } from '../site';
 
 interface Props {
   post: Post;
-  /** 글 상세 페이지에서 true */
-  full?: boolean;
 }
-const { post, full = false } = Astro.props;
-const { title, date, tags, photos } = post.data;
-const permalink = url(`/post/${post.id}/`);
+const { post } = Astro.props;
+const { title, date, photos, video } = post.data;
+const tags = visibleTags(post.data.tags);
+const videoSrc = video ? (/^https?:/.test(video) ? video : url(video)) : undefined;
 const hasBody = Boolean(post.body && post.body.trim());
 const { Content } = await render(post);
 ---
 
-<article class="post">
-  <a class="post-date" href={permalink}>
-    <time datetime={date.toISOString().slice(0, 10)}>{formatDate(date)}</time>
-  </a>
+<!-- 글 상세 페이지는 따로 없다. id는 예전 글 주소로 들어왔을 때 이 위치로 보내는 데 쓴다. -->
+<article class="post" id={`p${post.id}`}>
+  <time class="post-date" datetime={date.toISOString().slice(0, 10)}>{formatDate(date)}</time>
   {photos.length > 0 && <Photos photos={photos} group={post.id} title={title} />}
-  {title && full && <h1 class="post-title">{title}</h1>}
-  {
-    title && !full && (
-      <h2 class="post-title">
-        <a href={permalink}>{title}</a>
-      </h2>
-    )
-  }
+  {videoSrc && <video class="post-video" src={videoSrc} controls playsinline preload="metadata" />}
+  {title && <h2 class="post-title">{title}</h2>}
   {
     hasBody && (
       <div class="post-body">

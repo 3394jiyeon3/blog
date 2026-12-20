@@ -36,11 +36,15 @@ content:
         options:
           multiple: true
           extensions: [jpg, jpeg, png, webp, gif]
+      - name: video
+        label: 영상
+        type: string
+        description: 영상이 있는 글에만 써요. 비워둬도 돼요.
       - name: tags
         label: 태그
         type: string
         list: true
-        description: 메뉴와 연결된 태그는 share, travel, photo, text, work 예요.
+        description: 장소·건물·건축가 이름을 적어요. share, travel, photo, text, work 는 메뉴 분류용이라 글 아래에는 보이지 않아요.
       - name: body
         label: 본문
         type: rich-text

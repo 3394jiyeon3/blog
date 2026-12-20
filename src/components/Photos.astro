@@ -27,7 +27,7 @@ const altFor = (i: number) => (title ? `${title} 사진 ${i + 1}` : `사진 ${i 
       <a class="photo" href={fulls[i].src} data-lightbox={group}>
         <Image
           src={p}
-          widths={widthsFor(p, [640, 960, 1280])}
+          widths={widthsFor(p, [640, 1280])}
           sizes="(max-width: 640px) 100vw, 592px"
           alt={altFor(i)}
         />
