@@ -41,7 +41,7 @@ const tracks = musicTracks();
     <!-- 음악이 있을 때: 페이지를 넘겨도 화면만 바꿔 끼워서 음악이 끊기지 않게 한다 -->
     {tracks.length > 0 && <ClientRouter />}
   </head>
-  <body class:list={{ bare }}>
+  <body class:list={{ bare, 'has-player': tracks.length > 0 }}>
     <button class="menu-btn" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menu">
       <!-- 닫힌 책 -->
       <svg class="icon-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" aria-hidden="true">
@@ -71,17 +71,25 @@ const tracks = musicTracks();
 
     {
       tracks.length > 0 && (
-        <button class="music-btn" type="button" aria-label="음악 재생" aria-pressed="false" data-tracks={JSON.stringify(tracks)}>
-          <!-- 손으로 그린 음표 -->
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M9.3 6.6c.3 3.5.2 6.9-.1 10.2" />
-            <path d="M17.4 4.7c.3 3.4.3 6.8 0 10.1" />
-            <path d="M9.2 6.7c2.8-1 5.5-1.6 8.3-2" />
-            <path d="M9.4 9.2c2.7-.9 5.3-1.4 8-1.7" />
-            <path d="M9.2 16.9c-.4-1.3-2.1-1.6-3.4-.8-1.2.7-1.7 2.1-.8 2.9 1 .8 2.9.4 3.8-.8.3-.4.5-.9.4-1.3" />
-            <path d="M17.4 14.9c-.4-1.3-2.1-1.6-3.4-.8-1.2.7-1.7 2.1-.8 2.9 1 .8 2.9.4 3.8-.8.3-.4.5-.9.4-1.3" />
-          </svg>
-        </button>
+        <div class="player" data-tracks={JSON.stringify(tracks)} transition:persist="player">
+          <button class="music-btn" type="button" aria-label="음악 재생" aria-pressed="false">
+            <!-- 손으로 그린 음표 -->
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9.3 6.6c.3 3.5.2 6.9-.1 10.2" />
+              <path d="M17.4 4.7c.3 3.4.3 6.8 0 10.1" />
+              <path d="M9.2 6.7c2.8-1 5.5-1.6 8.3-2" />
+              <path d="M9.4 9.2c2.7-.9 5.3-1.4 8-1.7" />
+              <path d="M9.2 16.9c-.4-1.3-2.1-1.6-3.4-.8-1.2.7-1.7 2.1-.8 2.9 1 .8 2.9.4 3.8-.8.3-.4.5-.9.4-1.3" />
+              <path d="M17.4 14.9c-.4-1.3-2.1-1.6-3.4-.8-1.2.7-1.7 2.1-.8 2.9 1 .8 2.9.4 3.8-.8.3-.4.5-.9.4-1.3" />
+            </svg>
+          </button>
+          <span class="player-title">{tracks[0].title}</span>
+          {tracks.length > 1 && (
+            <button class="player-next" type="button" aria-label="다음 곡">
+              next →
+            </button>
+          )}
+        </div>
       )
     }
 
@@ -268,7 +276,7 @@ const tracks = musicTracks();
       const audio = new Audio();
       audio.preload = 'none';
       audio.volume = 0.8;
-      let tracks: string[] = [];
+      let tracks: { src: string; title: string }[] = [];
       let track = 0;
       let wanted = false; // 방문자가 음악을 켜 둔 상태인지
       let lastSave = 0;
@@ -278,6 +286,8 @@ const tracks = musicTracks();
         if (!btn) return;
         btn.setAttribute('aria-pressed', String(wanted));
         btn.setAttribute('aria-label', wanted ? '음악 멈추기' : '음악 재생');
+        const title = one('.player-title');
+        if (title && tracks[track]) title.textContent = tracks[track].title;
       }
       function saveMusic() {
         if (!tracks.length) return;
@@ -289,7 +299,7 @@ const tracks = musicTracks();
       }
       function loadTrack(i: number, time = 0) {
         track = ((i % tracks.length) + tracks.length) % tracks.length;
-        audio.src = tracks[track];
+        audio.src = tracks[track].src;
         audio.loop = tracks.length === 1;
         if (time > 0) {
           audio.addEventListener(
@@ -306,7 +316,7 @@ const tracks = musicTracks();
         document.removeEventListener('click', resumeOnGesture, true);
         document.removeEventListener('keydown', resumeOnGesture, true);
         // 음악 버튼을 누른 경우는 버튼이 직접 처리한다
-        if (e.target instanceof Element && e.target.closest('.music-btn')) return;
+        if (e.target instanceof Element && e.target.closest('.player')) return;
         if (wanted && audio.paused) audio.play().catch(() => {});
       }
       function playMusic() {
@@ -327,11 +337,17 @@ const tracks = musicTracks();
         syncMusic();
         saveMusic();
       }
+      function nextTrack() {
+        if (tracks.length < 2) return;
+        loadTrack(track + 1);
+        playMusic();
+        saveMusic();
+      }
       function initMusic() {
-        const btn = one('.music-btn');
-        if (!btn) return;
+        const player = one('.player');
+        if (!player) return;
         try {
-          tracks = JSON.parse(btn.dataset.tracks ?? '[]');
+          tracks = JSON.parse(player.dataset.tracks ?? '[]');
         } catch {
           tracks = [];
         }
@@ -339,6 +355,7 @@ const tracks = musicTracks();
         audio.addEventListener('ended', () => {
           // 여러 곡이면 다음 곡으로 (한 곡이면 loop로 반복)
           loadTrack(track + 1);
+          syncMusic();
           if (wanted) audio.play().catch(() => {});
         });
         audio.addEventListener('error', () => {
@@ -381,6 +398,10 @@ const tracks = musicTracks();
           if (target.closest('.music-btn')) {
             if (audio.paused) playMusic();
             else pauseMusic();
+            return;
+          }
+          if (target.closest('.player-next')) {
+            nextTrack();
             return;
           }
 
@@ -517,14 +538,27 @@ const tracks = musicTracks();
       .menu-btn[aria-expanded='true'] .icon-open {
         display: block;
       }
-      /* 배경음악 버튼 */
-      .music-btn {
-        position: absolute;
-        top: 22px;
+      /* 배경음악 플레이어 (오른쪽 아래에 항상 떠 있음) */
+      .player {
+        position: fixed;
         right: 22px;
+        bottom: 22px;
         z-index: 60;
-        width: 44px;
-        height: 44px;
+        max-width: min(320px, calc(100vw - 44px));
+        padding: 0 14px 0 4px;
+        display: flex;
+        align-items: center;
+        background: #ffffff;
+        border: 1px solid var(--line);
+        font-family: var(--type);
+        font-size: 11px;
+        letter-spacing: 0.04em;
+        color: var(--text);
+      }
+      .music-btn {
+        flex: none;
+        width: 38px;
+        height: 38px;
         padding: 0;
         border: 0;
         background: none;
@@ -536,8 +570,8 @@ const tracks = musicTracks();
         transition: color 0.3s ease;
       }
       .music-btn svg {
-        width: 22px;
-        height: 22px;
+        width: 18px;
+        height: 18px;
         transform-origin: 50% 85%;
       }
       .music-btn:hover {
@@ -557,6 +591,38 @@ const tracks = musicTracks();
         .music-btn[aria-pressed='true'] svg {
           animation: none;
         }
+      }
+      .player-title {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        text-transform: lowercase;
+        transition: color 0.3s ease;
+      }
+      .music-btn[aria-pressed='false'] ~ .player-title {
+        color: var(--faint);
+      }
+      .player-next {
+        flex: none;
+        margin-left: 12px;
+        padding: 0 0 0 12px;
+        height: 16px;
+        border: 0;
+        border-left: 1px solid var(--line);
+        background: none;
+        font: inherit;
+        letter-spacing: inherit;
+        color: var(--muted);
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      .player-next:hover {
+        color: var(--ink);
+      }
+      /* 플레이어가 푸터 글자를 가리지 않게 아래 여백을 준다 */
+      .has-player .site-foot-inner {
+        padding-bottom: 92px;
       }
       .menu {
         position: fixed;
@@ -998,13 +1064,14 @@ const tracks = musicTracks();
           width: 20px;
           height: 20px;
         }
-        .music-btn {
-          top: 10px;
+        .player {
           right: 10px;
+          bottom: 10px;
+          max-width: calc(100vw - 20px);
+          font-size: 10px;
         }
-        .music-btn svg {
-          width: 20px;
-          height: 20px;
+        .has-player .site-foot-inner {
+          padding-bottom: 80px;
         }
         .menu-btn .icon-open {
           width: 22px;
