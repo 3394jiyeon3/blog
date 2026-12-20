@@ -9,7 +9,7 @@ const home = url('/');
 
 <Base title="404" bare>
   <!-- 예전 텀블러 주소(/post/<번호>/<긴 제목>)로 들어오면 새 주소로 보내기 -->
-  <script is:inline define:vars={{ ids, home }}>
+  <script is:inline data-astro-rerun define:vars={{ ids, home }}>
     var m = location.pathname.match(/\/post\/(\d+)\/.+/);
     if (m && ids.indexOf(m[1]) !== -1) {
       location.replace(home.replace(/\/$/, '') + '/post/' + m[1] + '/');
@@ -22,7 +22,7 @@ const home = url('/');
     <a class="notfound-home" href={home}>← back home</a>
   </div>
 
-  <script is:inline>
+  <script is:inline data-astro-rerun>
     (function () {
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       var el = document.querySelector('.notfound-text');

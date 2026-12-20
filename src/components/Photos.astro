@@ -24,7 +24,7 @@ const altFor = (i: number) => (title ? `${title} 사진 ${i + 1}` : `사진 ${i 
 <div class="photos">
   {
     photos.map((p, i) => (
-      <a class="photo" href={fulls[i].src} data-lightbox={group}>
+      <a class="photo" href={fulls[i].src} data-lightbox={group} data-astro-reload>
         <Image
           src={p}
           widths={widthsFor(p, [640, 1280])}

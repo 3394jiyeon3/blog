@@ -1,5 +1,7 @@
 ---
+import { ClientRouter } from 'astro:transitions';
 import { SITE, url, tagSlug } from '../site';
+import { musicTracks } from '../lib/music';
 
 interface Props {
   /** 탭 제목 앞부분. 없으면 블로그 이름만 */
@@ -13,6 +15,8 @@ const { title, typing = false, bare = false } = Astro.props;
 const pageTitle = title ? `${title} — ${SITE.name}` : SITE.name;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const home = url('/');
+// 배경음악: public/music 폴더에 파일이 있을 때만 버튼이 나타난다
+const tracks = musicTracks();
 ---
 
 <!doctype html>
@@ -34,6 +38,8 @@ const home = url('/');
       href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Gowun+Batang:wght@400;700&display=swap"
       rel="stylesheet"
     />
+    <!-- 음악이 있을 때: 페이지를 넘겨도 화면만 바꿔 끼워서 음악이 끊기지 않게 한다 -->
+    {tracks.length > 0 && <ClientRouter />}
   </head>
   <body class:list={{ bare }}>
     <button class="menu-btn" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menu">
@@ -62,6 +68,22 @@ const home = url('/');
         <path d="M14 10.9c1.4-.5 2.8-.6 4.2-.5"></path>
       </svg>
     </button>
+
+    {
+      tracks.length > 0 && (
+        <button class="music-btn" type="button" aria-label="음악 재생" aria-pressed="false" data-tracks={JSON.stringify(tracks)}>
+          <!-- 손으로 그린 음표 -->
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9.3 6.6c.3 3.5.2 6.9-.1 10.2" />
+            <path d="M17.4 4.7c.3 3.4.3 6.8 0 10.1" />
+            <path d="M9.2 6.7c2.8-1 5.5-1.6 8.3-2" />
+            <path d="M9.4 9.2c2.7-.9 5.3-1.4 8-1.7" />
+            <path d="M9.2 16.9c-.4-1.3-2.1-1.6-3.4-.8-1.2.7-1.7 2.1-.8 2.9 1 .8 2.9.4 3.8-.8.3-.4.5-.9.4-1.3" />
+            <path d="M17.4 14.9c-.4-1.3-2.1-1.6-3.4-.8-1.2.7-1.7 2.1-.8 2.9 1 .8 2.9.4 3.8-.8.3-.4.5-.9.4-1.3" />
+          </svg>
+        </button>
+      )
+    }
 
     <nav id="menu" class="menu" aria-label="메뉴" hidden>
       <ul>
@@ -114,7 +136,7 @@ const home = url('/');
       }
 
       <!-- 홈 첫 페이지: 이름과 소제목을 타자 치듯 보여주기. 헤더 바로 뒤에서 실행해 글자가 먼저 보였다 사라지지 않게 한다. -->
-      <script is:inline>
+      <script is:inline data-astro-rerun>
         (function () {
           var head = document.querySelector('.site-head[data-typing]');
           if (!head || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -177,31 +199,36 @@ const home = url('/');
     </div>
 
     <script>
+      // 이 스크립트는 사이트에 처음 들어올 때 한 번만 실행된다.
+      // 페이지를 넘기면 화면(body)만 새로 바뀌므로, 버튼을 미리 잡아 두지 않고 누를 때마다 찾는다.
       const root = document.documentElement;
+      const one = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector);
 
       // 메뉴
-      const menuBtn = document.querySelector<HTMLButtonElement>('.menu-btn')!;
-      const menu = document.getElementById('menu')!;
       function setMenu(open: boolean) {
+        const menuBtn = one('.menu-btn');
+        const menu = document.getElementById('menu');
+        if (!menuBtn || !menu) return;
         menuBtn.setAttribute('aria-expanded', String(open));
         menuBtn.setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴 열기');
         menu.hidden = !open;
         root.classList.toggle('no-scroll', open);
       }
-      menuBtn.addEventListener('click', () => setMenu(menu.hidden));
+      const menuOpen = () => document.getElementById('menu')?.hidden === false;
 
       // 사진 크게 보기
-      const lb = document.querySelector<HTMLElement>('.lightbox')!;
-      const lbImg = lb.querySelector<HTMLImageElement>('.lb-img')!;
-      const lbCount = lb.querySelector<HTMLElement>('.lb-count')!;
-      const lbClose = lb.querySelector<HTMLButtonElement>('.lb-close')!;
       // 크게 볼 수 있는 사진: 글 위쪽 사진들과 본문 속 사진
       const PHOTO = 'a[data-lightbox], .post-body img';
       let items: HTMLElement[] = [];
       let index = 0;
       let opener: HTMLElement | null = null;
+      const lightbox = () => one('.lightbox');
+      const lightboxOpen = () => lightbox()?.hidden === false;
 
       function show(i: number) {
+        const lb = lightbox();
+        if (!lb || !items.length) return;
+        const lbImg = lb.querySelector<HTMLImageElement>('.lb-img')!;
         index = (i + items.length) % items.length;
         const el = items[index];
         if (el instanceof HTMLImageElement) {
@@ -211,9 +238,11 @@ const home = url('/');
           lbImg.src = (el as HTMLAnchorElement).href;
           lbImg.alt = el.querySelector('img')?.alt ?? '';
         }
-        lbCount.textContent = `${index + 1} / ${items.length}`;
+        lb.querySelector('.lb-count')!.textContent = `${index + 1} / ${items.length}`;
       }
       function openLightbox(el: HTMLElement) {
+        const lb = lightbox();
+        if (!lb) return;
         // 같은 글 안의 사진끼리만 넘겨 본다
         const post = el.closest('.post') ?? document;
         items = Array.from(post.querySelectorAll<HTMLElement>(PHOTO));
@@ -222,49 +251,189 @@ const home = url('/');
         show(items.indexOf(el));
         lb.hidden = false;
         root.classList.add('no-scroll');
-        lbClose.focus();
+        lb.querySelector<HTMLButtonElement>('.lb-close')?.focus();
       }
       function closeLightbox() {
+        const lb = lightbox();
+        if (!lb) return;
         lb.hidden = true;
-        lbImg.removeAttribute('src');
+        lb.querySelector('.lb-img')?.removeAttribute('src');
         root.classList.remove('no-scroll');
         opener?.focus();
       }
 
-      document.addEventListener('click', (e) => {
-        const target = e.target as HTMLElement;
-        const el = target.closest<HTMLElement>(PHOTO);
-        if (!el || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-        // 링크가 걸린 본문 사진은 링크대로 동작
-        if (el instanceof HTMLImageElement && el.closest('a')) return;
-        e.preventDefault();
-        openLightbox(el);
-      });
-      lb.addEventListener('click', (e) => {
-        if (e.target === lb) closeLightbox();
-      });
-      lbClose.addEventListener('click', closeLightbox);
-      lb.querySelector('.lb-prev')!.addEventListener('click', () => show(index - 1));
-      lb.querySelector('.lb-next')!.addEventListener('click', () => show(index + 1));
+      // 배경음악
+      // 음악은 화면 밖(스크립트 안)에서 재생하므로 페이지를 넘겨도 끊기지 않는다.
+      const MUSIC_KEY = 'bgm';
+      const audio = new Audio();
+      audio.preload = 'none';
+      audio.volume = 0.8;
+      let tracks: string[] = [];
+      let track = 0;
+      let wanted = false; // 방문자가 음악을 켜 둔 상태인지
+      let lastSave = 0;
+
+      function syncMusic() {
+        const btn = one('.music-btn');
+        if (!btn) return;
+        btn.setAttribute('aria-pressed', String(wanted));
+        btn.setAttribute('aria-label', wanted ? '음악 멈추기' : '음악 재생');
+      }
+      function saveMusic() {
+        if (!tracks.length) return;
+        try {
+          sessionStorage.setItem(MUSIC_KEY, JSON.stringify({ on: wanted, track, time: audio.currentTime || 0 }));
+        } catch {
+          // 저장을 못 해도 재생에는 지장 없다
+        }
+      }
+      function loadTrack(i: number, time = 0) {
+        track = ((i % tracks.length) + tracks.length) % tracks.length;
+        audio.src = tracks[track];
+        audio.loop = tracks.length === 1;
+        if (time > 0) {
+          audio.addEventListener(
+            'loadedmetadata',
+            () => {
+              if (time < audio.duration) audio.currentTime = time;
+            },
+            { once: true },
+          );
+        }
+      }
+      // 브라우저가 자동 재생을 막으면, 방문자가 화면을 처음 누를 때 이어서 재생한다
+      function resumeOnGesture(e: Event) {
+        document.removeEventListener('click', resumeOnGesture, true);
+        document.removeEventListener('keydown', resumeOnGesture, true);
+        // 음악 버튼을 누른 경우는 버튼이 직접 처리한다
+        if (e.target instanceof Element && e.target.closest('.music-btn')) return;
+        if (wanted && audio.paused) audio.play().catch(() => {});
+      }
+      function playMusic() {
+        if (!tracks.length) return;
+        if (!audio.src) loadTrack(track);
+        wanted = true;
+        syncMusic();
+        audio.play().catch((err) => {
+          if (err?.name === 'NotAllowedError') {
+            document.addEventListener('click', resumeOnGesture, true);
+            document.addEventListener('keydown', resumeOnGesture, true);
+          }
+        });
+      }
+      function pauseMusic() {
+        wanted = false;
+        audio.pause();
+        syncMusic();
+        saveMusic();
+      }
+      function initMusic() {
+        const btn = one('.music-btn');
+        if (!btn) return;
+        try {
+          tracks = JSON.parse(btn.dataset.tracks ?? '[]');
+        } catch {
+          tracks = [];
+        }
+        if (!tracks.length) return;
+        audio.addEventListener('ended', () => {
+          // 여러 곡이면 다음 곡으로 (한 곡이면 loop로 반복)
+          loadTrack(track + 1);
+          if (wanted) audio.play().catch(() => {});
+        });
+        audio.addEventListener('error', () => {
+          wanted = false;
+          syncMusic();
+        });
+        audio.addEventListener('timeupdate', () => {
+          const now = Date.now();
+          if (now - lastSave > 2000) {
+            lastSave = now;
+            saveMusic();
+          }
+        });
+        window.addEventListener('pagehide', saveMusic);
+        // 새로고침했거나 다른 방식으로 페이지가 다시 열렸을 때: 듣던 곳부터 이어서
+        try {
+          const saved = JSON.parse(sessionStorage.getItem(MUSIC_KEY) ?? 'null');
+          if (saved && typeof saved.track === 'number' && saved.track < tracks.length) {
+            loadTrack(saved.track, Number(saved.time) || 0);
+            if (saved.on) playMusic();
+          }
+        } catch {
+          // 저장된 값이 없거나 읽을 수 없으면 처음부터
+        }
+        syncMusic();
+      }
+      initMusic();
+
+      // 누르기 (화면 어디서든 한 곳에서 처리)
+      document.addEventListener(
+        'click',
+        (e) => {
+          const target = e.target as HTMLElement;
+          if (!(target instanceof Element)) return;
+
+          if (target.closest('.menu-btn')) {
+            setMenu(!menuOpen());
+            return;
+          }
+          if (target.closest('.music-btn')) {
+            if (audio.paused) playMusic();
+            else pauseMusic();
+            return;
+          }
+
+          const lb = target.closest<HTMLElement>('.lightbox');
+          if (lb) {
+            if (target === lb || target.closest('.lb-close')) closeLightbox();
+            else if (target.closest('.lb-prev')) show(index - 1);
+            else if (target.closest('.lb-next')) show(index + 1);
+            return;
+          }
+
+          const el = target.closest<HTMLElement>(PHOTO);
+          if (!el || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+          // 링크가 걸린 본문 사진은 링크대로 동작
+          if (el instanceof HTMLImageElement && el.closest('a')) return;
+          e.preventDefault();
+          openLightbox(el);
+        },
+        true,
+      );
 
       document.addEventListener('keydown', (e) => {
-        if (!lb.hidden) {
+        if (lightboxOpen()) {
           if (e.key === 'Escape') closeLightbox();
           else if (e.key === 'ArrowLeft') show(index - 1);
           else if (e.key === 'ArrowRight') show(index + 1);
-        } else if (!menu.hidden && e.key === 'Escape') {
+        } else if (menuOpen() && e.key === 'Escape') {
           setMenu(false);
         }
       });
 
       // 폰에서 좌우로 밀어 넘기기
       let touchX: number | null = null;
-      lb.addEventListener('touchstart', (e) => (touchX = e.touches[0].clientX), { passive: true });
-      lb.addEventListener('touchend', (e) => {
+      document.addEventListener(
+        'touchstart',
+        (e) => {
+          touchX = (e.target as Element).closest?.('.lightbox') ? e.touches[0].clientX : null;
+        },
+        { passive: true },
+      );
+      document.addEventListener('touchend', (e) => {
         if (touchX === null) return;
         const dx = e.changedTouches[0].clientX - touchX;
         touchX = null;
         if (Math.abs(dx) > 40 && items.length > 1) show(index + (dx < 0 ? 1 : -1));
+      });
+
+      // 페이지가 바뀐 뒤: 새 화면의 버튼 상태를 맞춘다
+      document.addEventListener('astro:after-swap', () => {
+        root.classList.remove('no-scroll');
+        items = [];
+        opener = null;
+        syncMusic();
       });
     </script>
 
@@ -347,6 +516,47 @@ const home = url('/');
       }
       .menu-btn[aria-expanded='true'] .icon-open {
         display: block;
+      }
+      /* 배경음악 버튼 */
+      .music-btn {
+        position: absolute;
+        top: 22px;
+        right: 22px;
+        z-index: 60;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--faint);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: color 0.3s ease;
+      }
+      .music-btn svg {
+        width: 22px;
+        height: 22px;
+        transform-origin: 50% 85%;
+      }
+      .music-btn:hover {
+        color: var(--muted);
+      }
+      .music-btn[aria-pressed='true'] {
+        color: var(--text);
+      }
+      .music-btn[aria-pressed='true'] svg {
+        animation: sway 2.6s ease-in-out infinite;
+      }
+      @keyframes sway {
+        0%, 100% { transform: rotate(-6deg); }
+        50% { transform: rotate(6deg); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .music-btn[aria-pressed='true'] svg {
+          animation: none;
+        }
       }
       .menu {
         position: fixed;
@@ -785,6 +995,14 @@ const home = url('/');
           left: 10px;
         }
         .menu-btn svg {
+          width: 20px;
+          height: 20px;
+        }
+        .music-btn {
+          top: 10px;
+          right: 10px;
+        }
+        .music-btn svg {
           width: 20px;
           height: 20px;
         }
